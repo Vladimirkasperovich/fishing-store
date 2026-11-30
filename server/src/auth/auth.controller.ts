@@ -1,7 +1,16 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { AuthService } from "./auth.service.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import type { Response } from "express";
+import type { Response, Request } from "express";
 import { AuthResponse } from "./types/auth-response.types.js";
 import { REFRESH_TOKEN_TTL_MS } from "../token/constants/token.constants.js";
 import { LoginDto } from "./dto/login.dto.js";
@@ -36,6 +45,23 @@ export class AuthController {
       accessToken,
       user,
     };
+  }
+
+  @Post("refresh")
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ accessToken: string }> {
+    const oldRefreshToken = request.cookies?.refresh_token;
+
+    if (typeof oldRefreshToken !== "string" || !oldRefreshToken) {
+      throw new UnauthorizedException("Refresh token не найден");
+    }
+
+    const { accessToken, refreshToken } = await this.authService.refresh(oldRefreshToken);
+    this.setRefreshTokenCookie(refreshToken, response);
+    return { accessToken };
   }
   private setRefreshTokenCookie(refreshToken: string, response: Response): void {
     response.cookie("refresh_token", refreshToken, {
