@@ -1,14 +1,15 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { TokenService } from "../token/token.service.js";
 import { REFRESH_TOKEN_TTL_MS } from "../token/constants/token.constants.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { randomUUID } from "node:crypto";
-import { hash } from "argon2";
+import { hash, verify } from "argon2";
 import type {
   PreparedSession,
   PreparedSessionData,
 } from "./types/prepare-session-response.types.js";
+import { TokenPair } from "./types/session-response.types.js";
 
 @Injectable()
 export class SessionService {
@@ -32,6 +33,38 @@ export class SessionService {
         refreshTokenHash,
       },
     });
+  }
+
+  async rotateRefreshToken(oldRefreshToken: string): Promise<TokenPair> {
+    const { sid, sub } = await this.tokenService.verifyRefreshToken(oldRefreshToken);
+    const session = await this.prismaService.session.findUnique({
+      where: { id: sid, userId: sub },
+    });
+
+    if (!session || !(await verify(session.refreshTokenHash, oldRefreshToken))) {
+      throw new UnauthorizedException("Сессия недействительна");
+    }
+
+    const { sessionData, tokens } = await this.prepare(sub);
+
+    const result = await this.prismaService.session.updateMany({
+      where: {
+        id: sid,
+        userId: sub,
+        refreshTokenHash: session.refreshTokenHash,
+        expiresAt: { gt: new Date() },
+      },
+      data: {
+        id: sessionData.sessionId,
+        refreshTokenHash: sessionData.refreshTokenHash,
+        expiresAt: sessionData.expiresAt,
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new UnauthorizedException("Сессия недействительна или истекла");
+    }
+    return tokens;
   }
 
   async prepare(userId: string): Promise<PreparedSession> {

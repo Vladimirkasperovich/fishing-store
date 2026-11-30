@@ -8,6 +8,7 @@ import { hash, verify } from "argon2";
 import { randomUUID } from "node:crypto";
 import { LoginDto } from "./dto/login.dto.js";
 import { UserPublic } from "../user/types/user-public.types.js";
+import { TokenPair } from "../session/types/session-response.types.js";
 
 @Injectable()
 export class AuthService {
@@ -31,17 +32,16 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthServiceResponse> {
-    const { id, name, email } = await this.validateCredentials(dto.email, dto.password);
-    const { tokens, sessionData } = await this.sessionService.prepare(id);
-    await this.sessionService.create(id, sessionData);
+    const user = await this.validateCredentials(dto.email, dto.password);
+    const { tokens, sessionData } = await this.sessionService.prepare(user.id);
+    await this.sessionService.create(user.id, sessionData);
 
-    return {
-      ...tokens,
-      user: { id, name, email },
-    };
+    return { ...tokens, user };
   }
 
-  async refresh() {}
+  async refresh(oldRefreshToken: string): Promise<TokenPair> {
+    return this.sessionService.rotateRefreshToken(oldRefreshToken);
+  }
 
   private async validateCredentials(email: string, password: string): Promise<UserPublic> {
     const existedUser = await this.userService.findByEmail(email);

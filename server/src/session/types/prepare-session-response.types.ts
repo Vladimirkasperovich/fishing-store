@@ -1,4 +1,4 @@
-import { SessionResponse } from "./session-response.types.js";
+import { TokenPair } from "./session-response.types.js";
 
 export interface PreparedSessionData {
   sessionId: string;
@@ -7,6 +7,6 @@ export interface PreparedSessionData {
 }
 
 export interface PreparedSession {
-  tokens: SessionResponse;
+  tokens: TokenPair;
   sessionData: PreparedSessionData;
 }
