@@ -3,12 +3,12 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { UserService } from "../user/user.service.js";
 import type { AuthServiceResponse } from "./types/auth-service-response.types.js";
+import type { UserPublic } from "../user/types/user-public.types.js";
+import type { TokenPair } from "../session/types/token-pair.types.js";
 import { SessionService } from "../session/session.service.js";
 import { hash, verify } from "argon2";
 import { randomUUID } from "node:crypto";
 import { LoginDto } from "./dto/login.dto.js";
-import { UserPublic } from "../user/types/user-public.types.js";
-import { TokenPair } from "../session/types/session-response.types.js";
 
 @Injectable()
 export class AuthService {
@@ -41,6 +41,10 @@ export class AuthService {
 
   async refresh(oldRefreshToken: string): Promise<TokenPair> {
     return this.sessionService.rotateRefreshToken(oldRefreshToken);
+  }
+
+  async logout(oldRefreshToken: string): Promise<void> {
+    return this.sessionService.logout(oldRefreshToken);
   }
 
   private async validateCredentials(email: string, password: string): Promise<UserPublic> {

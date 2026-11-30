@@ -9,7 +9,7 @@ import type {
   PreparedSession,
   PreparedSessionData,
 } from "./types/prepare-session-response.types.js";
-import { TokenPair } from "./types/session-response.types.js";
+import { TokenPair } from "./types/token-pair.types.js";
 
 @Injectable()
 export class SessionService {
@@ -67,6 +67,33 @@ export class SessionService {
     return tokens;
   }
 
+  async logout(oldRefreshToken: string): Promise<void> {
+    const { sid, sub } = await this.tokenService.verifyRefreshToken(oldRefreshToken);
+    const session = await this.prismaService.session.findUnique({
+      where: { id: sid, userId: sub },
+    });
+
+    if (!session || !(await verify(session.refreshTokenHash, oldRefreshToken))) {
+      throw new UnauthorizedException("Сессия недействительна");
+    }
+
+    if (session.expiresAt <= new Date()) {
+      throw new UnauthorizedException("Срок действия сессии истёк");
+    }
+
+    const result = await this.prismaService.session.deleteMany({
+      where: {
+        id: session.id,
+        userId: session.userId,
+        refreshTokenHash: session.refreshTokenHash,
+        expiresAt: { gt: new Date() },
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new UnauthorizedException("Сессия недействительна или истекла");
+    }
+  }
   async prepare(userId: string): Promise<PreparedSession> {
     const sessionId = randomUUID();
     const accessToken = await this.tokenService.generateAccessToken(userId);

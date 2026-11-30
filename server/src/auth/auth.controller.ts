@@ -63,6 +63,28 @@ export class AuthController {
     this.setRefreshTokenCookie(refreshToken, response);
     return { accessToken };
   }
+
+  @Post("logout")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const oldRefreshToken = request.cookies?.refresh_token;
+
+    if (typeof oldRefreshToken !== "string" || !oldRefreshToken) {
+      throw new UnauthorizedException("Refresh token не найден");
+    }
+
+    await this.authService.logout(oldRefreshToken);
+
+    response.clearCookie("refresh_token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/auth",
+    });
+  }
   private setRefreshTokenCookie(refreshToken: string, response: Response): void {
     response.cookie("refresh_token", refreshToken, {
       httpOnly: true,
