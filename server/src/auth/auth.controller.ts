@@ -14,6 +14,7 @@ import type { Response, Request } from "express";
 import type { AuthResponse } from "./types/auth-response.types.js";
 import { REFRESH_TOKEN_TTL_MS } from "../token/constants/token.constants.js";
 import { LoginDto } from "./dto/login.dto.js";
+import { seconds, Throttle } from "@nestjs/throttler";
 
 @Controller("auth")
 export class AuthController {
@@ -34,6 +35,12 @@ export class AuthController {
   }
 
   @Post("login")
+  @Throttle({
+    default: {
+      ttl: seconds(60),
+      limit: 5,
+    },
+  })
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,

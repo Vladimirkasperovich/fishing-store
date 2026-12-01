@@ -11,10 +11,20 @@ import { CartModule } from "./cart/cart.module.js";
 import { CartItemModule } from "./cart-item/cart-item.module.js";
 import { ProductModule } from "./product/product.module.js";
 import { CategoryModule } from "./category/category.module.js";
+import { seconds, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { APP_GUARD } from "@nestjs/core";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, expandVariables: true }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: seconds(60),
+          limit: 100,
+        },
+      ],
+    }),
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), "public"),
       serveRoot: "/",
@@ -28,6 +38,13 @@ import { CategoryModule } from "./category/category.module.js";
     CartItemModule,
     ProductModule,
     CategoryModule,
+  ],
+
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}
