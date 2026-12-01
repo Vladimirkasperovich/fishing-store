@@ -11,7 +11,7 @@ import {
 import { AuthService } from "./auth.service.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import type { Response, Request } from "express";
-import { AuthResponse } from "./types/auth-response.types.js";
+import type { AuthResponse } from "./types/auth-response.types.js";
 import { REFRESH_TOKEN_TTL_MS } from "../token/constants/token.constants.js";
 import { LoginDto } from "./dto/login.dto.js";
 
