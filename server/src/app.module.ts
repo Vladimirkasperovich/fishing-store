@@ -13,10 +13,15 @@ import { ProductModule } from "./product/product.module.js";
 import { CategoryModule } from "./category/category.module.js";
 import { seconds, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
+import { envValidationSchema } from "./config/env.validation.js";
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, expandVariables: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      expandVariables: true,
+      validationSchema: envValidationSchema,
+    }),
     ThrottlerModule.forRoot({
       throttlers: [
         {
