@@ -1,19 +1,56 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { Prisma } from "../generated/prisma/client.js";
+import { CartPublic } from "./types/cart-public.types.js";
 
 @Injectable()
 export class CartService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async getCart(userId: string) {
+  async getCart(userId: string): Promise<CartPublic> {
     const cart = await this.prismaService.cart.findUnique({
       where: { userId },
-      include: { items: true },
+      select: {
+        items: {
+          select: {
+            id: true,
+            quantity: true,
+            product: {
+              select: {
+                id: true,
+                name: true,
+                price: true,
+                image: true,
+              },
+            },
+          },
+        },
+      },
     });
 
-    const totalPrice = cart?.items.map((item) => item.productId);
-    console.log(totalPrice);
+    if (!cart) {
+      return {
+        items: [],
+        totalPrice: "0",
+      };
+    }
 
-    return { ...cart, totalPrice: 1500 };
+    const totalPrice = cart.items.reduce(
+      (acc, cur) => acc.plus(cur.product.price.mul(cur.quantity)),
+      new Prisma.Decimal(0),
+    );
+
+    const items = cart.items.map((item) => ({
+      ...item,
+      product: {
+        ...item.product,
+        price: item.product.price.toString(),
+      },
+    }));
+
+    return {
+      items,
+      totalPrice: totalPrice.toString(),
+    };
   }
 }
