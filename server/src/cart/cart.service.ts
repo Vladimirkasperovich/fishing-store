@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { Prisma } from "../generated/prisma/client.js";
-import { CartPublic } from "./types/cart-public.types.js";
+import type { CartPublic } from "./types/cart-public.types.js";
+import { AddCartItemDto } from "./dto/add-cart-item.dto.js";
 
 @Injectable()
 export class CartService {
@@ -53,4 +54,6 @@ export class CartService {
       totalPrice: totalPrice.toString(),
     };
   }
+
+  async addItem(dto: AddCartItemDto, userId: string) {}
 }
