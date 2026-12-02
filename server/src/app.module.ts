@@ -8,7 +8,6 @@ import { TokenModule } from "./token/token.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { UserModule } from "./user/user.module.js";
 import { CartModule } from "./cart/cart.module.js";
-import { CartItemModule } from "./cart-item/cart-item.module.js";
 import { ProductModule } from "./product/product.module.js";
 import { CategoryModule } from "./category/category.module.js";
 import { seconds, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
@@ -40,7 +39,6 @@ import { envValidationSchema } from "./config/env.validation.js";
     AuthModule,
     UserModule,
     CartModule,
-    CartItemModule,
     ProductModule,
     CategoryModule,
   ],
