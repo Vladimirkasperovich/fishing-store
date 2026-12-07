@@ -16,8 +16,9 @@ export class CartController {
   }
 
   @Post("items")
-  @HttpCode(HttpStatus.OK)
-  async addItem(@Body() body: AddCartItemDto, @Req() request: AuthenticatedRequest) {
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async addItem(@Body() body: AddCartItemDto, @Req() request: AuthenticatedRequest): Promise<void> {
     return this.cartService.addItem(body, request.userId);
   }
 }
