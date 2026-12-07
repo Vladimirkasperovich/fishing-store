@@ -61,53 +61,48 @@ export class CartService {
   }
 
   async addItem(dto: AddCartItemDto, userId: string): Promise<void> {
-    const product = await this.prismaService.product.findUnique({ where: { id: dto.productId } });
+    await this.prismaService.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({ where: { id: dto.productId } });
 
-    if (!product) {
-      throw new NotFoundException("Продукт не найден");
-    }
+      if (!product) {
+        throw new NotFoundException("Продукт не найден");
+      }
 
-    const cart = await this.prismaService.cart.upsert({
-      where: { userId },
-      create: { userId },
-      update: {},
-    });
-
-    const cartItem = await this.prismaService.cartItem.findUnique({
-      where: { cartId_productId: { cartId: cart.id, productId: product.id } },
-    });
-
-    const newQuantity = (cartItem?.quantity ?? 0) + dto.quantity;
-
-    if (newQuantity > product.quantity) {
-      throw new BadRequestException("Недостаточно товара на складе");
-    }
-
-    if (cartItem) {
-      await this.updateCartItem(cart.id, product.id, product.quantity, dto.quantity);
-      return;
-    }
-
-    try {
-      await this.prismaService.cartItem.create({
-        data: { productId: product.id, cartId: cart.id, quantity: dto.quantity },
+      const cart = await tx.cart.upsert({
+        where: { userId },
+        create: { userId },
+        update: {},
       });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-        await this.updateCartItem(cart.id, product.id, product.quantity, dto.quantity);
+
+      const cartItem = await tx.cartItem.findUnique({
+        where: { cartId_productId: { cartId: cart.id, productId: product.id } },
+      });
+
+      const newQuantity = (cartItem?.quantity ?? 0) + dto.quantity;
+
+      if (newQuantity > product.quantity) {
+        throw new BadRequestException("Недостаточно товара на складе");
+      }
+
+      if (cartItem) {
+        await this.updateCartItemQuantity(cart.id, product.id, product.quantity, dto.quantity, tx);
         return;
       }
-      throw e;
-    }
+
+      await tx.cartItem.create({
+        data: { productId: product.id, cartId: cart.id, quantity: dto.quantity },
+      });
+    });
   }
 
-  private async updateCartItem(
+  private async updateCartItemQuantity(
     cartId: string,
     productId: string,
     productQuantity: number,
     dtoQuantity: number,
+    tx: Prisma.TransactionClient,
   ): Promise<void> {
-    const result = await this.prismaService.cartItem.updateMany({
+    const result = await tx.cartItem.updateMany({
       where: { cartId, productId, quantity: { lte: productQuantity - dtoQuantity } },
       data: {
         quantity: {
