@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { Prisma } from "../generated/prisma/client.js";
 import type { CartPublic } from "./types/cart-public.types.js";
 import { AddCartItemDto } from "./dto/add-cart-item.dto.js";
+import { SetCartItemQuantityDto } from "./dto/set-cart-item-quantity.dto.js";
 
 @Injectable()
 export class CartService {
@@ -85,7 +86,7 @@ export class CartService {
       }
 
       if (cartItem) {
-        await this.updateCartItemQuantity(cart.id, product.id, product.quantity, dto.quantity, tx);
+        await this.incrementItemQuantity(cart.id, product.id, product.quantity, dto.quantity, tx);
         return;
       }
 
@@ -95,7 +96,65 @@ export class CartService {
     });
   }
 
-  private async updateCartItemQuantity(
+  async setItemQuantity(
+    dto: SetCartItemQuantityDto,
+    itemId: string,
+    userId: string,
+  ): Promise<void> {
+    const cartItem = await this.prismaService.cartItem.findUnique({
+      where: {
+        id: itemId,
+        cart: {
+          userId,
+        },
+      },
+      select: { product: { select: { quantity: true } } },
+    });
+
+    if (!cartItem) {
+      throw new NotFoundException("Позиция не найдена");
+    }
+
+    if (dto.quantity > cartItem.product.quantity) {
+      throw new BadRequestException("Недостаточно товара на складе");
+    }
+
+    const result = await this.prismaService.cartItem.updateMany({
+      where: {
+        id: itemId,
+        cart: { userId },
+        product: {
+          quantity: { gte: dto.quantity },
+        },
+      },
+      data: {
+        quantity: dto.quantity,
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new ConflictException(
+        "Не удалось обновить количество. Данные корзины могли измениться",
+      );
+    }
+  }
+
+  async removeItem(itemId: string, userId: string): Promise<void> {
+    const result = await this.prismaService.cartItem.deleteMany({
+      where: {
+        id: itemId,
+        cart: {
+          userId,
+        },
+      },
+    });
+
+    if (result.count === 0) {
+      throw new NotFoundException("Позиция не найдена");
+    }
+  }
+
+  private async incrementItemQuantity(
     cartId: string,
     productId: string,
     productQuantity: number,
