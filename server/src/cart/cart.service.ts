@@ -28,6 +28,7 @@ export class CartService {
                 name: true,
                 price: true,
                 image: true,
+                isActive: true,
               },
             },
           },
@@ -42,10 +43,12 @@ export class CartService {
       };
     }
 
-    const totalPrice = cart.items.reduce(
-      (acc, cur) => acc.plus(cur.product.price.mul(cur.quantity)),
-      new Prisma.Decimal(0),
-    );
+    const totalPrice = cart.items.reduce((acc, cur) => {
+      if (cur.product.isActive) {
+        return acc.plus(cur.product.price.mul(cur.quantity));
+      }
+      return acc;
+    }, new Prisma.Decimal(0));
 
     const items = cart.items.map((item) => ({
       ...item,
@@ -67,6 +70,10 @@ export class CartService {
 
       if (!product) {
         throw new NotFoundException("Продукт не найден");
+      }
+
+      if (!product.isActive) {
+        throw new ConflictException("Товар больше недоступен");
       }
 
       const cart = await tx.cart.upsert({
@@ -108,11 +115,15 @@ export class CartService {
           userId,
         },
       },
-      select: { product: { select: { quantity: true } } },
+      select: { product: { select: { quantity: true, isActive: true } } },
     });
 
     if (!cartItem) {
       throw new NotFoundException("Позиция не найдена");
+    }
+
+    if (!cartItem.product.isActive) {
+      throw new ConflictException("Товар больше недоступен");
     }
 
     if (dto.quantity > cartItem.product.quantity) {

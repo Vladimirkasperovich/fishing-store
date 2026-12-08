@@ -5,6 +5,7 @@ export type CartPublic = {
     product: {
       id: string;
       name: string;
+      isActive: boolean;
       price: string;
       image: string | null;
     };
