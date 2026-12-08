@@ -3,6 +3,7 @@ model User {
   name         String
   email        String    @unique
   sessions     Session[]
+  orders       Order[]
   passwordHash String    @map("password_hash")
   cart         Cart?
   createdAt    DateTime  @default(now()) @map("created_at")
