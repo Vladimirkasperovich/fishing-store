@@ -20,40 +20,41 @@ import { AddCartItemDto } from "./dto/add-cart-item.dto.js";
 import { SetCartItemQuantityDto } from "./dto/set-cart-item-quantity.dto.js";
 
 @Controller("cart")
+@UseGuards(JwtAuthGuard)
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
   async getCart(@Req() request: AuthenticatedRequest): Promise<CartPublic> {
     return this.cartService.getCart(request.userId);
   }
 
   @Post("items")
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async addItem(@Body() body: AddCartItemDto, @Req() request: AuthenticatedRequest): Promise<void> {
+  @HttpCode(HttpStatus.OK)
+  async addItem(
+    @Body() body: AddCartItemDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<CartPublic> {
     return this.cartService.addItem(body, request.userId);
   }
 
   @Patch("items/:id")
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async setItemQuantity(
     @Param("id", ParseUUIDPipe) itemId: string,
     @Body() body: SetCartItemQuantityDto,
     @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
+  ): Promise<CartPublic> {
     return this.cartService.setItemQuantity(body, itemId, request.userId);
   }
 
   @Delete("items/:id")
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async removeItem(
     @Param("id", ParseUUIDPipe) itemId: string,
     @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
+  ): Promise<CartPublic> {
     return this.cartService.removeItem(itemId, request.userId);
   }
 }

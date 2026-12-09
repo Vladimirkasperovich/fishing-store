@@ -64,7 +64,7 @@ export class CartService {
     };
   }
 
-  async addItem(dto: AddCartItemDto, userId: string): Promise<void> {
+  async addItem(dto: AddCartItemDto, userId: string): Promise<CartPublic> {
     await this.prismaService.$transaction(async (tx) => {
       const product = await tx.product.findUnique({ where: { id: dto.productId } });
 
@@ -101,13 +101,15 @@ export class CartService {
         data: { productId: product.id, cartId: cart.id, quantity: dto.quantity },
       });
     });
+
+    return this.getCart(userId);
   }
 
   async setItemQuantity(
     dto: SetCartItemQuantityDto,
     itemId: string,
     userId: string,
-  ): Promise<void> {
+  ): Promise<CartPublic> {
     const cartItem = await this.prismaService.cartItem.findUnique({
       where: {
         id: itemId,
@@ -136,6 +138,7 @@ export class CartService {
         cart: { userId },
         product: {
           quantity: { gte: dto.quantity },
+          isActive: true,
         },
       },
       data: {
@@ -148,9 +151,11 @@ export class CartService {
         "Не удалось обновить количество. Данные корзины могли измениться",
       );
     }
+
+    return this.getCart(userId);
   }
 
-  async removeItem(itemId: string, userId: string): Promise<void> {
+  async removeItem(itemId: string, userId: string): Promise<CartPublic> {
     const result = await this.prismaService.cartItem.deleteMany({
       where: {
         id: itemId,
@@ -163,6 +168,7 @@ export class CartService {
     if (result.count === 0) {
       throw new NotFoundException("Позиция не найдена");
     }
+    return this.getCart(userId);
   }
 
   private async incrementItemQuantity(
