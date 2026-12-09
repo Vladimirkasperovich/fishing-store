@@ -16,8 +16,8 @@ model Order {
   userId     String?     @map("user_id")
   user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   totalPrice Decimal     @map("total_price")
-  address String
-  comment String?
+  address    String
+  comment    String?
   paymentMethod PaymentMethod  @map("payment_method")
   status     OrderStatus @default(CREATED)
   orderItems OrderItem[]
