@@ -6,11 +6,19 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum PaymentMethod{
+  CASH
+  CARD
+}
+
 model Order {
   id         String      @id @default(uuid())
   userId     String?     @map("user_id")
   user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   totalPrice Decimal     @map("total_price")
+  address String
+  comment String?
+  paymentMethod PaymentMethod  @map("payment_method")
   status     OrderStatus @default(CREATED)
   orderItems OrderItem[]
   createdAt  DateTime    @default(now()) @map("created_at")

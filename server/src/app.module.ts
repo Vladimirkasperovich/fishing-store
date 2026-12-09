@@ -13,6 +13,7 @@ import { CategoryModule } from "./category/category.module.js";
 import { seconds, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { envValidationSchema } from "./config/env.validation.js";
+import { OrderModule } from './order/order.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { envValidationSchema } from "./config/env.validation.js";
     CartModule,
     ProductModule,
     CategoryModule,
+    OrderModule,
   ],
 
   providers: [
