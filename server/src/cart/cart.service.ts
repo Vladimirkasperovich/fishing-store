@@ -18,6 +18,7 @@ export class CartService {
     const cart = await this.prismaService.cart.findUnique({
       where: { userId },
       select: {
+        id: true,
         items: {
           select: {
             id: true,
@@ -169,6 +170,10 @@ export class CartService {
       throw new NotFoundException("Позиция не найдена");
     }
     return this.getCart(userId);
+  }
+
+  async clearCart(userId: string): Promise<void> {
+    await this.prismaService.cartItem.deleteMany({ where: { cart: { userId } } });
   }
 
   private async incrementItemQuantity(

@@ -9,5 +9,6 @@ import { TokenModule } from "../token/token.module.js";
   imports: [PrismaModule, TokenModule],
   controllers: [CartController],
   providers: [CartService, JwtAuthGuard],
+  exports: [CartService],
 })
 export class CartModule {}
