@@ -14,8 +14,9 @@ import { SetCartItemQuantityDto } from "./dto/set-cart-item-quantity.dto.js";
 export class CartService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async getCart(userId: string): Promise<CartPublic> {
-    const cart = await this.prismaService.cart.findUnique({
+  async getCart(userId: string, tx?: Prisma.TransactionClient): Promise<CartPublic> {
+    const client = tx ?? this.prismaService;
+    const cart = await client.cart.findUnique({
       where: { userId },
       select: {
         id: true,
@@ -172,8 +173,8 @@ export class CartService {
     return this.getCart(userId);
   }
 
-  async clearCart(userId: string): Promise<void> {
-    await this.prismaService.cartItem.deleteMany({ where: { cart: { userId } } });
+  async clearCart(userId: string, tx: Prisma.TransactionClient): Promise<void> {
+    await tx.cartItem.deleteMany({ where: { cart: { userId } } });
   }
 
   private async incrementItemQuantity(
