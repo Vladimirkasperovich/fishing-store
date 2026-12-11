@@ -29,6 +29,22 @@ export class OrderService {
         throw new ConflictException("Один или несколько товаров в корзине больше недоступны");
       }
 
+      const productsIds = cart.items.map((item) => item.product.id);
+
+      const products = await tx.product.findMany({
+        where: { id: { in: productsIds } },
+        select: { id: true, quantity: true },
+      });
+
+      const productMap = new Map(products.map((product) => [product.id, product.quantity]));
+
+      cart.items.forEach((item) => {
+        const productQuantity = productMap.get(item.product.id);
+        if (productQuantity === undefined || item.quantity > productQuantity) {
+          throw new ConflictException("Недостаточное количество товара на складе");
+        }
+      });
+
       const totalPrice = new Prisma.Decimal(cart.totalPrice);
       const order = await tx.order.create({
         data: {
@@ -41,6 +57,7 @@ export class OrderService {
       });
 
       const orderItemsPublic = await this.createOrderItems(order.id, cart.items, tx);
+
       await this.cartService.clearCart(userId, tx);
 
       return {
@@ -74,7 +91,10 @@ export class OrderService {
     });
 
     return result.map((item) => ({
-      ...item,
+      id: item.id,
+      productName: item.productName,
+      productId: item.productId,
+      quantity: item.quantity,
       price: item.price.toString(),
     }));
   }
